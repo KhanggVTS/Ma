@@ -1,0 +1,1 @@
+- [Wasmoon virtual filesystem](wasmoon-vfs.md) — wasmoon requires explicit mountFile() for all Lua files; real host FS is not directly readable by require()
