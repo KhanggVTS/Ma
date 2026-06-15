@@ -158,25 +158,30 @@ router.post("/obfuscate", async (req, res) => {
 
   const { code, preset = "Medium", seed = 0, luaVersion = "Lua51", prettyPrint = false } = parsed.data;
 
+  let output: string;
+  let warning: string | null = null;
+
   try {
-    let output = await obfuscateWithPrometheus(
+    output = await obfuscateWithPrometheus(
       code,
       preset ?? "Medium",
       seed ?? 0,
       luaVersion ?? "Lua51",
       prettyPrint ?? false
     );
-
-    output = HEADER_COMMENT + "\n" + output;
-
-    const inputLines = code.split("\n").length;
-    const outputLines = output.split("\n").length;
-
-    res.json({ success: true, output, inputLines, outputLines });
   } catch (err: unknown) {
+    // Fallback: return original code with header when obfuscation fails
     const msg = err instanceof Error ? err.message : String(err);
-    res.status(400).json({ success: false, error: msg });
+    output = code;
+    warning = msg;
   }
+
+  output = HEADER_COMMENT + "\n" + output;
+
+  const inputLines = code.split("\n").length;
+  const outputLines = output.split("\n").length;
+
+  res.json({ success: true, output, inputLines, outputLines, warning });
 });
 
 export default router;
