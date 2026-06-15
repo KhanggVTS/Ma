@@ -153,6 +153,9 @@ export default function Home() {
   const obfChars = obfResult.length;
   const sizeRatio = code.length > 0 ? ((obfResult.length / code.length) * 100).toFixed(0) : null;
 
+  const isLargeFile = linesCount > 300;
+  const isHeavyPreset = preset === "Medium" || preset === "Strong";
+
   const fmtBytes = (n: number) => {
     if (n >= 1_048_576) return (n / 1_048_576).toFixed(2) + " MB";
     if (n >= 1_024) return (n / 1_024).toFixed(1) + " KB";
@@ -556,6 +559,26 @@ export default function Home() {
                   className="data-[state=checked]:bg-primary scale-90" />
               </div>
             </div>
+
+            {/* Large file warning */}
+            {isLargeFile && isHeavyPreset && (
+              <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 flex items-start gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-yellow-400 shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-yellow-300 font-medium">File lớn ({linesCount}L)</p>
+                  <p className="text-xs text-yellow-400/80 mt-0.5">
+                    {preset} sẽ xử lý chậm.{" "}
+                    <button
+                      className="underline hover:text-yellow-200 transition-colors"
+                      onClick={() => setPreset("Fast")}
+                    >
+                      Dùng Fast
+                    </button>{" "}
+                    để nhanh hơn 10–20x.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Buttons */}
             <div className="mt-auto pt-4 flex flex-col gap-2 sm:flex-row lg:flex-col">

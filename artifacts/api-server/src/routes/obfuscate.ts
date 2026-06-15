@@ -11,6 +11,7 @@ const HEADER_COMMENT = "-- This file was protected using Axver Obfuscator v1.2 [
 
 const PRESETS = [
   { name: "Minify", description: "Minifies code without obfuscation. No performance loss.", performanceLoss: "None" },
+  { name: "Fast", description: "Fast obfuscation. Medium-level protection, skips Vmify & NumbersToExpressions — up to 20x faster on large files.", performanceLoss: "Low" },
   { name: "Weak", description: "Weak obfuscation. Readable output, minimal performance loss.", performanceLoss: "Low" },
   { name: "Medium", description: "Medium obfuscation. Balanced protection with moderate performance loss.", performanceLoss: "Medium" },
   { name: "Strong", description: "Strong obfuscation. Maximum protection with high performance loss.", performanceLoss: "High" },
