@@ -190,10 +190,11 @@ router.post("/obfuscate", async (req, res) => {
         prettyPrint ?? false
       );
     } catch {
-      // Last resort: Minify preset on the wrapper (simplest Prometheus pass)
+      // Last resort: Medium preset on the wrapper — Medium includes string
+      // encoding so the original source text is never visible in the output.
       output = await obfuscateWithPrometheus(
         wrapped,
-        "Minify",
+        "Medium",
         seed ?? 0,
         luaVersion ?? "Lua51",
         false
