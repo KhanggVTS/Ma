@@ -101,15 +101,7 @@ export default function Home() {
           if (data.success) {
             setObfResult(data.output);
             setStats({ input: data.inputLines || 0, output: data.outputLines || 0 });
-            if ((data as { warning?: string }).warning) {
-              toast({
-                title: "⚠️ Không obfuscate được",
-                description: "Code lỗi syntax — đã trả về code gốc + header.",
-                variant: "destructive",
-              });
-            } else {
-              toast({ title: "Thành công!", description: "Code đã được bảo vệ." });
-            }
+            toast({ title: "Thành công!", description: "Code đã được bảo vệ." });
           } else {
             toast({ title: "Thất bại", description: "Lỗi khi obfuscate.", variant: "destructive" });
           }

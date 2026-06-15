@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { readdir, readFile } from "fs/promises";
 import { join, relative } from "path";
-import { randomBytes } from "crypto";
 import { ObfuscateBody } from "@workspace/api-zod";
 import { LuaFactory } from "wasmoon";
 
@@ -145,6 +144,16 @@ async function obfuscateWithPrometheus(
   }
 }
 
+// Wrap code in a load([====[...]====])() so it becomes valid Lua even with syntax errors.
+// The level count in the long-bracket is chosen to avoid conflicts with the source text.
+function wrapInLoad(code: string): string {
+  // Pick a long-bracket level that doesn't appear in the code
+  let level = 0;
+  while (code.includes(`]${"=".repeat(level)}]`)) level++;
+  const eq = "=".repeat(level);
+  return `load([${eq}[\n${code}\n]${eq}])()`;
+}
+
 router.get("/presets", (_req, res) => {
   res.json(PRESETS);
 });
@@ -159,7 +168,6 @@ router.post("/obfuscate", async (req, res) => {
   const { code, preset = "Medium", seed = 0, luaVersion = "Lua51", prettyPrint = false } = parsed.data;
 
   let output: string;
-  let warning: string | null = null;
 
   try {
     output = await obfuscateWithPrometheus(
@@ -169,11 +177,28 @@ router.post("/obfuscate", async (req, res) => {
       luaVersion ?? "Lua51",
       prettyPrint ?? false
     );
-  } catch (err: unknown) {
-    // Fallback: return original code with header when obfuscation fails
-    const msg = err instanceof Error ? err.message : String(err);
-    output = code;
-    warning = msg;
+  } catch {
+    // First fallback: wrap broken code in load([[...]]) so it becomes valid Lua,
+    // then run that valid wrapper through Prometheus — only Prometheus is used.
+    const wrapped = wrapInLoad(code);
+    try {
+      output = await obfuscateWithPrometheus(
+        wrapped,
+        preset ?? "Medium",
+        seed ?? 0,
+        luaVersion ?? "Lua51",
+        prettyPrint ?? false
+      );
+    } catch {
+      // Last resort: Minify preset on the wrapper (simplest Prometheus pass)
+      output = await obfuscateWithPrometheus(
+        wrapped,
+        "Minify",
+        seed ?? 0,
+        luaVersion ?? "Lua51",
+        false
+      );
+    }
   }
 
   output = HEADER_COMMENT + "\n" + output;
@@ -181,7 +206,7 @@ router.post("/obfuscate", async (req, res) => {
   const inputLines = code.split("\n").length;
   const outputLines = output.split("\n").length;
 
-  res.json({ success: true, output, inputLines, outputLines, warning });
+  res.json({ success: true, output, inputLines, outputLines });
 });
 
 export default router;
