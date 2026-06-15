@@ -11,3 +11,5 @@ export * from './obfuscateError';
 export * from './obfuscateInput';
 export * from './obfuscateResult';
 export * from './preset';
+export * from './runInput';
+export * from './runResult';

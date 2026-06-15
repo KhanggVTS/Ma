@@ -50,6 +50,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ObfuscateError"
+  /run:
+    post:
+      operationId: runCode
+      tags: [obfuscate]
+      summary: Run Lua code
+      description: Executes Lua code and returns print() output
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunInput"
+      responses:
+        "200":
+          description: Run result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunResult"
   /presets:
     get:
       operationId: getPresets
@@ -126,6 +145,28 @@ components:
         error:
           type: string
           description: Error message
+    RunInput:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: Lua source code to execute
+    RunResult:
+      type: object
+      required:
+        - success
+        - output
+      properties:
+        success:
+          type: boolean
+        output:
+          type: string
+          description: Output from print() calls
+        error:
+          type: string
+          description: Error message if execution failed
     Preset:
       type: object
       required:

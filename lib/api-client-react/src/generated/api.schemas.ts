@@ -50,6 +50,19 @@ export interface ObfuscateError {
   error: string;
 }
 
+export interface RunInput {
+  /** Lua source code to execute */
+  code: string;
+}
+
+export interface RunResult {
+  success: boolean;
+  /** Output from print() calls */
+  output: string;
+  /** Error message if execution failed */
+  error?: string;
+}
+
 export interface Preset {
   name: string;
   description: string;

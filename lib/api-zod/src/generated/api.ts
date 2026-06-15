@@ -43,6 +43,21 @@ export const ObfuscateResponse = zod.object({
 
 
 /**
+ * Executes Lua code and returns print() output
+ * @summary Run Lua code
+ */
+export const RunCodeBody = zod.object({
+  "code": zod.string().describe('Lua source code to execute')
+})
+
+export const RunCodeResponse = zod.object({
+  "success": zod.boolean(),
+  "output": zod.string().describe('Output from print() calls'),
+  "error": zod.string().optional().describe('Error message if execution failed')
+})
+
+
+/**
  * Returns a list of available obfuscation presets
  * @summary Get available presets
  */

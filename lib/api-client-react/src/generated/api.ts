@@ -24,7 +24,9 @@ import type {
   ObfuscateError,
   ObfuscateInput,
   ObfuscateResult,
-  Preset
+  Preset,
+  RunInput,
+  RunResult
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -187,6 +189,78 @@ export const useObfuscate = <TError = ErrorType<ObfuscateError>,
         TContext
       > => {
       return useMutation(getObfuscateMutationOptions(options));
+    }
+
+export const getRunCodeUrl = () => {
+
+
+
+
+  return `/api/run`
+}
+
+/**
+ * Executes Lua code and returns print() output
+ * @summary Run Lua code
+ */
+export const runCode = async (runInput: RunInput, options?: RequestInit): Promise<RunResult> => {
+
+  return customFetch<RunResult>(getRunCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      runInput,)
+  }
+);}
+
+
+
+
+export const getRunCodeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runCode>>, TError,{data: BodyType<RunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runCode>>, TError,{data: BodyType<RunInput>}, TContext> => {
+
+const mutationKey = ['runCode'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runCode>>, {data: BodyType<RunInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  runCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunCodeMutationResult = NonNullable<Awaited<ReturnType<typeof runCode>>>
+    export type RunCodeMutationBody = BodyType<RunInput>
+    export type RunCodeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Run Lua code
+ */
+export const useRunCode = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runCode>>, TError,{data: BodyType<RunInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof runCode>>,
+        TError,
+        {data: BodyType<RunInput>},
+        TContext
+      > => {
+      return useMutation(getRunCodeMutationOptions(options));
     }
 
 export const getGetPresetsUrl = () => {
