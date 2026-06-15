@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useObfuscate, useGetPresets, useHealthCheck } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,6 +56,14 @@ export default function Home() {
 
   // Compare mode
   const [compareMode, setCompareMode] = useState(false);
+
+  // Large-file loading hint: show extra message after 4s of pending
+  const [slowHint, setSlowHint] = useState(false);
+  useEffect(() => {
+    if (!obfuscate.isPending) { setSlowHint(false); return; }
+    const t = setTimeout(() => setSlowHint(true), 4000);
+    return () => clearTimeout(t);
+  }, [obfuscate.isPending]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -605,13 +613,18 @@ export default function Home() {
 
             <div className="flex-1 border border-border/50 rounded-lg overflow-hidden bg-[#0d0d12] relative group min-h-[250px] lg:min-h-0">
               {obfuscate.isPending && (
-                <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
+                <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center gap-1">
                   <div className="w-14 h-14 relative">
                     <div className="absolute inset-0 rounded-full border-t-2 border-primary animate-spin" />
                     <div className="absolute inset-2 rounded-full border-r-2 border-primary/50 animate-spin" style={{ animationDuration: "0.7s" }} />
                     <Shield className="absolute inset-0 m-auto w-5 h-5 text-primary animate-pulse" />
                   </div>
                   <p className="mt-3 font-mono text-sm text-primary animate-pulse">Securing source...</p>
+                  {slowHint && (
+                    <p className="text-xs text-muted-foreground font-mono text-center px-4 animate-fade-in">
+                      File lớn — đang xử lý, vui lòng chờ...
+                    </p>
+                  )}
                 </div>
               )}
               <Textarea

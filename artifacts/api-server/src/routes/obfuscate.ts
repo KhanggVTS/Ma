@@ -158,6 +158,19 @@ router.get("/presets", (_req, res) => {
   res.json(PRESETS);
 });
 
+/** Wrap a promise with a timeout; rejects with a readable error if exceeded. */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timeout after ${ms / 1000}s: ${label}`)), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); }
+    );
+  });
+}
+
+const OBFUSCATE_TIMEOUT_MS = 90_000; // 90 seconds
+
 router.post("/obfuscate", async (req, res) => {
   const parsed = ObfuscateBody.safeParse(req.body);
   if (!parsed.success) {
@@ -167,37 +180,45 @@ router.post("/obfuscate", async (req, res) => {
 
   const { code, preset = "Medium", seed = 0, luaVersion = "Lua51", prettyPrint = false } = parsed.data;
 
+  const p = preset ?? "Medium";
+  const s = seed ?? 0;
+  const lv = luaVersion ?? "Lua51";
+  const pp = prettyPrint ?? false;
+
   let output: string;
 
   try {
-    output = await obfuscateWithPrometheus(
-      code,
-      preset ?? "Medium",
-      seed ?? 0,
-      luaVersion ?? "Lua51",
-      prettyPrint ?? false
+    output = await withTimeout(
+      obfuscateWithPrometheus(code, p, s, lv, pp),
+      OBFUSCATE_TIMEOUT_MS,
+      "direct obfuscation"
     );
-  } catch {
-    // First fallback: wrap broken code in load([[...]]) so it becomes valid Lua,
-    // then run that valid wrapper through Prometheus — only Prometheus is used.
+  } catch (err) {
+    // If it's a hard timeout, surface it immediately — no point retrying
+    if (err instanceof Error && err.message.startsWith("Timeout")) {
+      res.status(504).json({ success: false, error: "Obfuscation timed out — file quá lớn hoặc preset quá nặng. Thử dùng Minify hoặc Weak cho file lớn." });
+      return;
+    }
+
+    // Syntax-error fallback: wrap in load([[...]]) so it becomes valid Lua,
+    // then run the wrapper through Prometheus — only Prometheus is used.
     const wrapped = wrapInLoad(code);
     try {
-      output = await obfuscateWithPrometheus(
-        wrapped,
-        preset ?? "Medium",
-        seed ?? 0,
-        luaVersion ?? "Lua51",
-        prettyPrint ?? false
+      output = await withTimeout(
+        obfuscateWithPrometheus(wrapped, p, s, lv, pp),
+        OBFUSCATE_TIMEOUT_MS,
+        "wrapped obfuscation"
       );
-    } catch {
-      // Last resort: Medium preset on the wrapper — Medium includes string
-      // encoding so the original source text is never visible in the output.
-      output = await obfuscateWithPrometheus(
-        wrapped,
-        "Medium",
-        seed ?? 0,
-        luaVersion ?? "Lua51",
-        false
+    } catch (err2) {
+      if (err2 instanceof Error && err2.message.startsWith("Timeout")) {
+        res.status(504).json({ success: false, error: "Obfuscation timed out — file quá lớn hoặc preset quá nặng. Thử dùng Minify hoặc Weak cho file lớn." });
+        return;
+      }
+      // Last resort: Medium preset — includes string encoding so source is never visible
+      output = await withTimeout(
+        obfuscateWithPrometheus(wrapped, "Medium", s, lv, false),
+        OBFUSCATE_TIMEOUT_MS,
+        "fallback Medium"
       );
     }
   }
