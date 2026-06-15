@@ -153,6 +153,18 @@ export default function Home() {
   const obfChars = obfResult.length;
   const sizeRatio = code.length > 0 ? ((obfResult.length / code.length) * 100).toFixed(0) : null;
 
+  const fmtBytes = (n: number) => {
+    if (n >= 1_048_576) return (n / 1_048_576).toFixed(2) + " MB";
+    if (n >= 1_024) return (n / 1_024).toFixed(1) + " KB";
+    return n + " B";
+  };
+  const fmtRatio = (from: number, to: number) => {
+    if (from === 0) return null;
+    const r = to / from;
+    return r >= 10 ? r.toFixed(0) + "x" : r.toFixed(1) + "x";
+  };
+  const ratioLabel = obfResult && code ? fmtRatio(charCount, obfChars) : null;
+
   // ─── COMPARE MODE ───────────────────────────────────────────────────────────
   if (compareMode) {
     return (
@@ -187,7 +199,7 @@ export default function Home() {
 
         <main className="flex-1 container mx-auto px-3 sm:px-4 py-4 flex flex-col gap-3 z-10">
           {/* Stats bar */}
-          {stats && sizeRatio && (
+          {stats && ratioLabel && (
             <div className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl bg-card/40 border border-border/40 backdrop-blur-sm">
               <div className="flex items-center gap-1.5">
                 <Zap className="w-3.5 h-3.5 text-primary" />
@@ -197,18 +209,18 @@ export default function Home() {
               <div className="w-px h-3 bg-border/50" />
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">Source:</span>
-                <span className="text-xs font-mono text-gray-300">{charCount}c / {linesCount}L</span>
+                <span className="text-xs font-mono text-gray-300">{fmtBytes(charCount)} / {linesCount}L</span>
               </div>
               <div className="w-px h-3 bg-border/50" />
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Obfuscated:</span>
-                <span className="text-xs font-mono text-green-400">{obfChars}c / {obfLines}L</span>
+                <span className="text-xs text-muted-foreground">Output:</span>
+                <span className="text-xs font-mono text-green-400">{fmtBytes(obfChars)} / {obfLines}L</span>
               </div>
               <div className="w-px h-3 bg-border/50" />
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Size ratio:</span>
-                <span className={`text-xs font-bold font-mono ${Number(sizeRatio) > 100 ? "text-yellow-400" : "text-green-400"}`}>
-                  {sizeRatio}%
+                <span className="text-xs text-muted-foreground">Ratio:</span>
+                <span className={`text-xs font-bold font-mono ${parseFloat(ratioLabel) > 5 ? "text-yellow-400" : "text-green-400"}`}>
+                  {ratioLabel}
                 </span>
               </div>
               <div className="w-px h-3 bg-border/50" />
@@ -226,7 +238,7 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-gray-300">
                   <Code className="w-3.5 h-3.5 text-muted-foreground" /> Source Lua
-                  <span className="text-xs font-mono text-muted-foreground">{linesCount}L</span>
+                  <span className="text-xs font-mono text-muted-foreground">{fmtBytes(charCount)} / {linesCount}L</span>
                 </h3>
                 <div className="flex gap-2">
                   <Button
@@ -265,10 +277,10 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold flex items-center gap-2 text-green-400">
                   <Shield className="w-3.5 h-3.5" /> Protected Output
-                  <span className="text-xs font-mono text-muted-foreground">{obfLines}L</span>
-                  {sizeRatio && (
-                    <span className={`text-xs font-mono px-1.5 py-0.5 rounded-full ${Number(sizeRatio) > 100 ? "bg-yellow-500/15 text-yellow-400" : "bg-green-500/15 text-green-400"}`}>
-                      {sizeRatio}%
+                  <span className="text-xs font-mono text-muted-foreground">{fmtBytes(obfChars)} / {obfLines}L</span>
+                  {ratioLabel && (
+                    <span className={`text-xs font-mono px-1.5 py-0.5 rounded-full ${parseFloat(ratioLabel) > 5 ? "bg-yellow-500/15 text-yellow-400" : "bg-green-500/15 text-green-400"}`}>
+                      {ratioLabel}
                     </span>
                   )}
                 </h3>
@@ -434,7 +446,7 @@ export default function Home() {
                 </button>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground font-mono hidden sm:block">{charCount}c | {linesCount}L</span>
+                <span className="text-xs text-muted-foreground font-mono hidden sm:block">{fmtBytes(charCount)} | {linesCount}L</span>
                 <input type="file" accept=".lua" className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
                 <Button variant="outline" size="sm" className="h-8 gap-1.5 bg-card hover:bg-card/80 border-border text-xs"
                   onClick={() => fileInputRef.current?.click()}>
@@ -593,11 +605,11 @@ export default function Home() {
               </h2>
               <div className="flex items-center gap-2">
                 {stats && (
-                  <span className="text-xs text-primary font-mono">{stats.input}L → {stats.output}L</span>
+                  <span className="text-xs text-primary font-mono">{fmtBytes(charCount)} → {fmtBytes(obfChars)}</span>
                 )}
-                {sizeRatio && obfResult && (
-                  <span className={`text-xs font-mono px-1.5 py-0.5 rounded-full border ${Number(sizeRatio) > 100 ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30" : "bg-green-500/10 text-green-400 border-green-500/30"}`}>
-                    {sizeRatio}%
+                {ratioLabel && obfResult && (
+                  <span className={`text-xs font-mono px-1.5 py-0.5 rounded-full border ${parseFloat(ratioLabel) > 5 ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/30" : "bg-green-500/10 text-green-400 border-green-500/30"}`}>
+                    {ratioLabel}
                   </span>
                 )}
                 <Button variant="outline" size="icon" className="w-8 h-8 bg-card hover:bg-card/80 border-border text-muted-foreground hover:text-white"
